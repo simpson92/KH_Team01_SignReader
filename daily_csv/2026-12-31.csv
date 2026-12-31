@@ -1,0 +1,14 @@
+﻿date,course_day,time,owner,category,task,result,outputs,commit,pr,status
+2026-12-31,,15:38,S02,코드,실시간 수신호 전광판 (폰 IP Webcam → YOLO Pose → RF → 웹 화면) · 1.5초 실시간 모델 학습 코드 · 판정 CSV 기록 추가,1.5초 · 확률 0.40 이상 · 5번 중 3번 같으면 확정 · Train S01 · S03 · S04 · 6일차 모델과 7일차 설정은 그대로,server/ · web/ · scripts/team_train_realtime_rf.py · configs/team01_realtime_web.json,193f90c,#35,완료
+2026-12-31,,오후,S03,테스트,PR #35 검토 (Claude로 코드 · 숫자 확인) → 수정할 점 4가지 전달,기존 테스트 198 passed · 확정 규칙이 04 문서와 다름 · 느린 PC 안내 없음 · 동시 시작 오류 · 비교 코드와 README 없음,,,#35,완료
+2026-12-31,,16:10,S02,코드,리뷰 반영 — 처리 속도 안내 · 동시 시작 방지 · 비교 코드 · README 실행 방법 · 결정 기록 E1~E5,4가지 모두 반영 · 재검토에서 새 문제 없음,server/pipeline.py · web/ · scripts/team_compare_realtime_rf.py · README.md · docs/referee/team01_decision_log.md,7419924,#35,완료
+2026-12-31,,16:10,S02,실험,1.5초 실시간 모델 ↔ 기존 5초 모델 비교 (한 명씩 빼고 시험 · S02 제외 · 모의 실시간),정답만 확정 146 → 275 / 300 · 일상 동작 착각 22 → 7 / 60 · 폰 카메라 정확도는 아님,scripts/team_compare_realtime_rf.py · docs/referee/team01_decision_log.md (E1 · E2),7419924,#35,완료
+2026-12-31,,16:16,S03,Git,PR #35 main 머지 (실시간 전광판 · 실시간 모델),feature/realtime-scoreboard → main,,afe70ea,#35,완료
+2026-12-31,,16:24,S03,테스트,내 PC(WSL)에서 실시간 모델 학습 재현 (Keypoint 내보내기 → 학습 → Val S05 확인),정답만 확정 70 / 75 · S02 결과와 같음,로컬 실행만 (모델 파일은 Git 아님),,,완료
+2026-12-31,,오후,S03,테스트,폰 카메라 실시간 동작 테스트에 모델(동작 수행자)로 참가 — A01~A15를 3번씩,45번 중 43번 확정 (CSV에 정답이 없어 순서로 추정) · 신호를 안 하는 약 7분 동안 8번 잘못 확정 · S03은 Train에 들어간 사람이라 처음 보는 사람의 정확도는 아님,docs/referee/team01_decision_log.md (E6 · E7) · 판정 로그 CSV (Git 아님),,,완료
+2026-12-31,,17:30,S02,결정,실시간 모델 최종 설정 잠금 (E6) · 남겨 두는 한계 (E7),1.5초 · 0.40 · 5번 중 3번 유지 · 기준을 0.50으로 올리면 잘못 확정 8 → 6 · 맞힌 판정 43 → 36 · 이 뒤로 모델과 설정을 바꾸지 않음,docs/referee/team01_decision_log.md,2c847c7,#36,완료
+2026-12-31,,17:30,S02,코드,파이널 테스트 코드 추가 — 기본은 S05 연습 · --final이면 S02 (한 번만),결과 파일이 있거나 설정 파일에 커밋 안 한 변경이 있으면 실행 안 됨,scripts/team_final_test_realtime.py · README.md,2c847c7,#36,완료
+2026-12-31,,17:44,S03,Git,PR #36 검토 후 main 머지 (설정 잠금 · 파이널 테스트 코드),docs/lock-realtime-settings → main,,2ab5bff,#36,완료
+2026-12-31,,17:46,S03,테스트,파이널 테스트 코드 연습 실행 (S05),정답만 확정 70 / 75 · S02 파이널은 실행 안 함,로컬 실행만 (연습은 저장 안 함),,,완료
+2026-12-31,,다음,전원,할 일,S02 파이널 테스트 --final 한 번 실행 — 실행할 사람 한 명 정하기,나온 점수 그대로 최종 · 다시 실행하지 않음,reports/team_projects/team01/main/realtime/,,,대기
+2026-12-31,,다음,S03,할 일,파이널 결과를 결정 기록 E8로 적기 · 폰 테스트 동작 수행자가 S03이라는 것도 같이 적기,,docs/referee/team01_decision_log.md,,,대기

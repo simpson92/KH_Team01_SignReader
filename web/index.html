@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RefSign 전광판</title>
+  <style>
+    :root {
+      --bg: #11161d; --panel: #1a212b; --line: #323d4b;
+      --text: #eef2f6; --muted: #a3b0bf;
+      --confirmed: #ffb629; --uncertain: #ff8a70; --ok: #5fd39a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 20px 24px;
+      display: flex; flex-direction: column; gap: 16px;
+      background: var(--bg); color: var(--text);
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      word-break: keep-all;            /* 한글이 단어 중간에서 줄바꿈되지 않게 */
+    }
+    [hidden] { display: none !important; }
+    h1, h2, p, ol { margin: 0; padding: 0; }
+
+    header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: 20px; }
+    #connection { margin-left: auto; font-size: 15px; color: var(--uncertain); }
+    #connection.on { color: var(--ok); }
+
+    main { flex: 1; display: grid; grid-template-columns: minmax(240px, 30%) 1fr; gap: 16px; }
+    section, #camera { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+    h2 { font-size: 15px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+
+    /* 왼쪽: 카메라 (폰 세로 영상) */
+    #camera { display: flex; flex-direction: column; gap: 12px; padding: 16px; min-width: 0; }
+    #video { position: relative; flex: 1; min-height: 240px; display: grid; place-items: center; border-radius: 6px; background: #0b0f14; overflow: hidden; }
+    #video img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+    #video p { padding: 16px; color: var(--muted); text-align: center; line-height: 1.6; }
+
+    label { font-size: 15px; color: var(--muted); }
+    input, button { width: 100%; min-height: 44px; border-radius: 6px; font: inherit; }
+    input { margin-top: 6px; padding: 0 12px; border: 1px solid #66778a; background: var(--bg); color: var(--text); }
+    button { border: 1px solid #66778a; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; }
+    button:hover:not(:disabled) { background: var(--line); }
+    button:disabled { opacity: .45; cursor: default; }
+    #start { border-color: var(--confirmed); background: var(--confirmed); color: #1d1400; }
+    #start:hover:not(:disabled) { background: #ffc659; }
+    :focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
+    .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    #camera-error { color: var(--uncertain); font-size: 15px; }
+
+    /* 오른쪽: 전광판 + 상위 3개 + 최근 기록 */
+    .right { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; }
+    #board { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 32px; min-height: 300px; text-align: center; }
+    #board-state { font-size: 22px; color: var(--muted); }
+    #board-name { font-size: clamp(40px, 7vw, 104px); font-weight: 800; line-height: 1.15; }
+    #board.confirmed { border-color: var(--confirmed); }
+    #board.confirmed #board-name { color: var(--confirmed); }
+    #board.uncertain #board-name { color: var(--uncertain); }
+    #board.idle #board-name, #board.judging #board-name, #board.offline #board-name { color: var(--muted); font-weight: 600; }
+
+    .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .bottom section { padding: 18px 20px; min-height: 178px; }
+    ol { list-style: none; display: grid; gap: 10px; }
+    #top3 li { display: grid; grid-template-columns: minmax(0, 1fr) 30% 48px; gap: 12px; align-items: center; }
+    #history li { display: flex; gap: 16px; }
+    .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--text); }
+    .number { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+    @media (max-width: 800px) {
+      main, .bottom { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>RefSign 농구 심판 수신호</h1>
+    <span id="connection" role="status">서버 연결 중</span>
+  </header>
+
+  <main>
+    <form id="camera">
+      <div id="video">
+        <p id="video-text">카메라 주소를 넣고<br>시작을 눌러 주세요</p>
+        <img id="video-image" alt="카메라 실시간 영상" hidden>
+      </div>
+      <label>IP Webcam 주소
+        <input id="camera-url" type="text" inputmode="url" autocomplete="off" placeholder="http://192.168.0.10:8080/video" required>
+      </label>
+      <div class="buttons">
+        <button id="start" type="submit">시작</button>
+        <button id="stop" type="button" disabled>정지</button>
+        <button id="reset" type="button" disabled>초기화</button>
+      </div>
+      <p id="camera-error" role="alert" hidden></p>
+    </form>
+
+    <div class="right">
+      <section id="board" class="offline" aria-live="polite">
+        <p id="board-state">준비 중</p>
+        <p id="board-name">서버 연결 중</p>
+      </section>
+
+      <div class="bottom">
+        <section>
+          <h2>예측 상위 3개</h2>
+          <ol id="top3"></ol>
+        </section>
+        <section>
+          <h2>최근 판정</h2>
+          <ol id="history"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

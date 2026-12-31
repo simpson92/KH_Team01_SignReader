@@ -13,6 +13,8 @@ dependencies = [
     "matplotlib",
     "torch",
     "tqdm",
+    "fastapi>=0.170.8",
+    "uvicorn[standard]>=0.58.0",
 ]
 
 [dependency-groups]

@@ -54,7 +54,8 @@ KH_Project_Subject10/
 │   ├── team01_subject_split.json     # Train S01·S03·S04 / Val S05 / Test S02
 │   ├── team01_day06_baseline.json    # 6일차 RF 38-D
 │   ├── team01_day06_e01_48d.json     # E-01 48-D (38-D + G-01~G-10)
-│   └── team01_day07_realtime.json    # 7일차 실시간 (Window · Confidence · Buffer + 경로 · S05 · 세로)
+│   ├── team01_day07_realtime.json    # 7일차 실시간 (Window · Confidence · Buffer + 경로 · S05 · 세로)
+│   └── team01_realtime_web.json      # 실시간 전광판 (1.5초)
 ├── src/
 │   ├── common.py · pose_utils.py · feature_utils.py · sequence_utils.py   # 교과 공통 (아래 표)
 │   ├── team_feature_utils.py         # 팀 Feature G-01~G-10
@@ -70,6 +71,8 @@ KH_Project_Subject10/
 │   ├── day03_* · day04_* · day05_team_* · day06_team_* · day07_team_*   # 1조 Pipeline (dayNN = 수업 진도에 맞춰 만든 날)
 │   ├── referee_00~04_*.py            # 스모크 테스트 (간이 검증)
 │   └── vicon_00~01_*.py              # VICON
+├── server/                           # 실시간 전광판 서버 (FastAPI + WebSocket)
+├── web/                              # 전광판 화면
 ├── tests/                            # 단위 테스트
 ├── docs/referee/                     # 설계 문서 00~05 · 결정 기록 · 버전 표
 ├── reports/
@@ -249,6 +252,31 @@ uv run python scripts/day07_team_analyze_log.py --all                           
 - 금지: S02(Test) 영상 사용 · 실시간 결과로 재학습 · MP4 / joblib / Frame 로그 커밋. 요약표(`day07/*.csv`)만 커밋
 - `stable_match_ratio` · "N회 중 _회"는 Accuracy가 아님 (사람이 누른 Target 기준 참고값)
 
+### 6. 실시간 전광판 (FastAPI + WebSocket)
+
+폰 IP Webcam 영상을 웹 화면에서 판정합니다. 1.5초 조각으로 학습한 전용 모델을 씁니다 (결정 기록 E1).
+
+```bash
+uv sync --inexact
+uv run python scripts/day05_team_export_keypoints.py    # Keypoint CSV (없을 때만)
+uv run python scripts/team_train_realtime_rf.py         # 모델 만들기 (처음 한 번, Git에 joblib 없음)
+uv run uvicorn server.app:app --port 8010 --timeout-graceful-shutdown 2
+```
+
+브라우저에서 `http://localhost:8010` → IP Webcam 주소(`http://<폰 IP>:8080/video`) 입력 → 시작
+
+| 파일 | 내용 |
+| --- | --- |
+| `server/app.py` · `camera.py` · `pipeline.py` | 웹 주소 · 최신 화면 읽기 · 판정 |
+| `web/index.html` · `app.js` | 전광판 화면 |
+| `scripts/team_train_realtime_rf.py` | 실시간 모델 학습 + S05 확인 |
+| `scripts/team_compare_realtime_rf.py` | 기존 방식과 비교 (한 명씩 빼고 시험, S02 제외) |
+
+- 확정된 판정은 `data/team_projects/team01/main/realtime_log/날짜.csv`에 저장 (Git 제외). '확인 필요'로 끝난 것은 저장하지 않으므로 정확도 시험에는 7일차 스크립트를 씁니다.
+- 폰 시험: `uv run python scripts/day07_team_ip_webcam.py --config configs/team01_realtime_web.json --url "http://<폰 IP>:8080/video" --targets A01,A02,A03,A04,A05,A06`
+- 폰 시험 분석은 `day07_team_analyze_log.py --log <새 로그>`로 합니다. `--all`은 5초 모델의 옛 로그와 섞입니다.
+- 초당 약 7장보다 느리면 판정하지 못합니다. 화면에 안내가 나오면 IP Webcam의 해상도와 화질을 낮추세요.
+
 ---
 
 ## 설계 문서 · 기록
@@ -262,7 +290,7 @@ uv run python scripts/day07_team_analyze_log.py --all                           
 | `docs/referee/04_특징_모델_설계서.md` | Feature · 모델 설계, 실험 E-01~E-06 |
 | `docs/referee/05_시스템_아키텍처.md` | 실시간 시스템 (웹캠 → FastAPI → 화면), API, 디렉터리 |
 | `docs/referee/doc_versions.csv` | 설계 문서 버전 기록 |
-| `docs/referee/team01_decision_log.md` | 1조 결정 기록 (A1~ · B1~ · C1~ · D1~) |
+| `docs/referee/team01_decision_log.md` | 1조 결정 기록 (A1~ · B1~ · C1~ · D1~ · E1~) |
 | `docs/rgb_video_capture_log.md` | RGB 영상 촬영 기록 |
 | `scripts/vicon_00_make_take_log.py` · `vicon_01_extract_3d_json.py` · `reports/vicon/` | VICON 촬영 파일 정리, GLB → 3D JSON |
 | `reports/team_projects/team01/hand_detect_report.md` | 손 검출 실험 (D1 재검토 근거) |

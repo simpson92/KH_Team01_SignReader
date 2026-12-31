@@ -46,6 +46,8 @@
     #start:hover:not(:disabled) { background: #ffc659; }
     :focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
     .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    #fps { font-size: 15px; color: var(--muted); }
+    #fps.slow { color: var(--uncertain); }
     #camera-error { color: var(--uncertain); font-size: 15px; }
 
     /* 오른쪽: 전광판 + 상위 3개 + 최근 기록 */
@@ -92,6 +94,7 @@
         <button id="stop" type="button" disabled>정지</button>
         <button id="reset" type="button" disabled>초기화</button>
       </div>
+      <p id="fps" hidden></p>
       <p id="camera-error" role="alert" hidden></p>
     </form>
 

@@ -72,6 +72,7 @@ def load_streams(split: str) -> list[dict]:
         moving = np.flatnonzero(labels != "N00")
         idle_count = int(np.clip(moving[0] if len(moving) else 10, 3, 25))
         streams.append({
+            "subject": clip["subject"],
             "label": clip["train_label"],
             "clip_frames": count,
             "features": np.concatenate([repeat_idle(features[:idle_count], IDLE_BEFORE), features,
@@ -115,17 +116,33 @@ def make_training_set(streams: list[dict], length: int, rng) -> tuple[np.ndarray
     return np.array(x), np.array(y)
 
 
-def check_stream(model, stream: dict, config: dict, length: int) -> set[str]:
-    """실시간처럼 0.25초마다 예측했을 때 확정되는 신호들"""
+def check_stream(model, stream: dict, config: dict, length: int) -> dict[str, int]:
+    """실시간처럼 0.25초마다 예측 → {확정된 신호: 처음 확정된 Frame}"""
     step = config["prediction_interval_sec"] * FPS
     ends = np.arange(length, len(stream["features"]), step).astype(int)
     probabilities = model.predict_proba(np.array([window_vector(stream["features"], end, length) for end in ends]))
     stabilizer = PredictionStabilizer(config["stabilization_buffer"], config["stabilization_min_votes"])
-    confirmed = set()
-    for row in probabilities:
+    confirmed = {}
+    for end, row in zip(ends, probabilities):
         label = model.classes_[row.argmax()] if row.max() >= config["confidence_threshold"] else "UNKNOWN"
-        confirmed.add(stabilizer.update(label))
-    return confirmed - {"N00", "UNKNOWN"}
+        stable = stabilizer.update(label)
+        if stable not in ("N00", "UNKNOWN"):
+            confirmed.setdefault(stable, int(end))
+    return confirmed
+
+
+def summarize(results: list[tuple[dict, dict]]) -> dict[str, int]:
+    """(영상 흐름, 확정된 신호) 목록 → 개수 요약"""
+    signals = [(stream["label"], set(found)) for stream, found in results if stream["label"] != "N00"]
+    daily = [found for stream, found in results if stream["label"] == "N00"]
+    return {
+        "수신호": len(signals),
+        "정답만 확정": sum(found == {label} for label, found in signals),
+        "틀린 신호 포함": sum(bool(found - {label}) for label, found in signals),
+        "확정 못 함": sum(not found for _, found in signals),
+        "일상 동작": len(daily),
+        "일상 동작 착각": sum(bool(found) for found in daily),
+    }
 
 
 def main() -> None:
@@ -155,13 +172,8 @@ def main() -> None:
     print(f"저장: {model_dir / config['model_file']}")
 
     # S05로 실시간처럼 확인
-    results = [(stream["label"], check_stream(model, stream, config, length)) for stream in load_streams("val")]
-    signals = [(label, found) for label, found in results if label != "N00"]
-    daily = [found for label, found in results if label == "N00"]
-    print(f"S05 수신호 {len(signals)}개: 정답만 확정 {sum(found == {label} for label, found in signals)}"
-          f" · 다른 신호가 섞임 {sum(bool(found - {label}) for label, found in signals)}"
-          f" · 확정 못 함 {sum(not found for _, found in signals)}")
-    print(f"S05 일상 동작 {len(daily)}개: 신호로 착각 {sum(bool(found) for found in daily)}")
+    results = [(stream, check_stream(model, stream, config, length)) for stream in load_streams("val")]
+    print("S05 확인:", " · ".join(f"{name} {count}" for name, count in summarize(results).items()))
 
 
 if __name__ == "__main__":

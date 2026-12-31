@@ -16,6 +16,7 @@ const videoImage = document.getElementById("video-image");
 const videoText = document.getElementById("video-text");
 const cameraUrl = document.getElementById("camera-url");
 const cameraError = document.getElementById("camera-error");
+const fpsText = document.getElementById("fps");
 const startButton = document.getElementById("start");
 const stopButton = document.getElementById("stop");
 const resetButton = document.getElementById("reset");
@@ -76,7 +77,7 @@ function addHistory(ts, name) {
 }
 
 // ---------- 카메라와 버튼 ----------
-function renderCamera({ running, camera_connected, message }) {
+function renderCamera({ running, camera_connected, message, fps, too_slow }) {
   startButton.disabled = running;
   cameraUrl.disabled = running;
   stopButton.disabled = !running;
@@ -90,6 +91,12 @@ function renderCamera({ running, camera_connected, message }) {
   videoText.textContent = running
     ? "카메라에 연결하는 중입니다. 계속 안 되면 폰과 PC가 같은 Wi-Fi인지, IP Webcam 서버가 켜져 있는지 확인하세요."
     : "카메라 주소를 넣고 시작을 눌러 주세요";
+
+  // 너무 느리면 판정을 시작할 수 없으므로 이유를 알려 줌
+  fpsText.hidden = !camera_connected || !fps;
+  fpsText.className = too_slow ? "slow" : "";
+  fpsText.textContent = `초당 ${Math.round(fps)}장 처리` +
+    (too_slow ? ". 너무 느려서 판정할 수 없어요. IP Webcam의 해상도와 화질을 낮춰 보세요." : "");
   if (message) showError(message);
 }
 

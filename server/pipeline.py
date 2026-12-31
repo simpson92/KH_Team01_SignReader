@@ -52,25 +52,35 @@ class SignPipeline:
         self.message = ""           # 화면에 보여 줄 안내 문구
         self.confirmed = None       # 마지막으로 확정된 판정
         self.confirm_id = 0         # 확정될 때마다 1씩 증가 → app.py가 새 판정인지 구분
+        # 이보다 느리면 1.5초 안에 화면이 부족해서 예측을 시작하지 못함 (10장 ÷ 1.5초 ≒ 초당 7장)
+        self.min_fps = self.settings["min_valid_features"] / self.settings["window_seconds"]
+        self.fps = 0.0
         self._thread = None
+        self._button_lock = threading.Lock()   # 시작 · 정지가 겹치면 하나씩 차례로 처리
         self._reset_requested = threading.Event()
         self._clear()
 
     # ---------- 버튼 ----------
     def start(self, url: str) -> None:
-        self.stop()
-        self.message = ""
-        self.camera = LatestFrameCamera(url)
-        self._thread = threading.Thread(target=self._run, args=(self.camera,), daemon=True)
-        self._thread.start()
+        with self._button_lock:
+            self._stop_camera()
+            self.message = ""
+            self.camera = LatestFrameCamera(url)
+            self._thread = threading.Thread(target=self._run, args=(self.camera,), daemon=True)
+            self._thread.start()
 
     def stop(self) -> None:
+        with self._button_lock:
+            self._stop_camera()
+
+    def _stop_camera(self) -> None:
         if self.camera is None:
             return
         self.camera.stop()
         self.camera = None
         self._thread.join()         # 처리 중이던 화면이 끝날 때까지 기다림
         self.jpeg = None
+        self.fps = 0.0
         self._clear()
 
     def reset(self) -> None:
@@ -87,6 +97,7 @@ class SignPipeline:
             "top3": self.top3,
             "confirmed": None,      # 새 판정일 때만 app.py가 채움
             "fps": round(self.fps, 1),
+            "too_slow": 0 < self.fps < self.min_fps,
             "running": camera is not None,
             "camera_connected": camera is not None and camera.connected,
             "message": self.message,
@@ -100,7 +111,6 @@ class SignPipeline:
                                                self.settings["stabilization_min_votes"])
         self.state = "idle"
         self.top3 = []
-        self.fps = 0.0
         self._last_signal = ""          # 같은 신호를 두 번 기록하지 않기 위해 기억 (RT-09)
         self._last_prediction = float("-inf")
         self._confirmed_at = float("-inf")

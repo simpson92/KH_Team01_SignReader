@@ -271,6 +271,7 @@ uv run uvicorn server.app:app --port 8010 --timeout-graceful-shutdown 2
 | `web/index.html` · `app.js` | 전광판 화면 |
 | `scripts/team_train_realtime_rf.py` | 실시간 모델 학습 + S05 확인 |
 | `scripts/team_compare_realtime_rf.py` | 기존 방식과 비교 (한 명씩 빼고 시험, S02 제외) |
+| `scripts/team_final_test_realtime.py` | 파이널 테스트. 기본은 S05 연습, `--final`이면 S02 (한 번만, 설정을 잠근 뒤) |
 
 - 확정된 판정은 `data/team_projects/team01/main/realtime_log/날짜.csv`에 저장 (Git 제외). '확인 필요'로 끝난 것은 저장하지 않으므로 정확도 시험에는 7일차 스크립트를 씁니다.
 - 폰 시험: `uv run python scripts/day07_team_ip_webcam.py --config configs/team01_realtime_web.json --url "http://<폰 IP>:8080/video" --targets A01,A02,A03,A04,A05,A06`
